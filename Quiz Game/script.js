@@ -1,141 +1,176 @@
-// ! DOM Element
-const startScreen = document.getElementById('start-screen');
-const quizScreen = document.getElementById('quiz-screen');
-const resultScreen = document.getElementById('result-screen');
-const startButton = document.getElementById('start-btn');
-const questionText = document.getElementById('question-text');
-const answersContainer = document.getElementById('answers-container');
-const currentQuestionSpan = document.getElementById('current-question');
-const totalQuestionsSpan = document.getElementById('total-questions');
-const scoreSpan = document.getElementById('score');
-const finalScoreSpan = document.getElementById('final-score');
-const maxScoreSpan = document.getElementById('max-score');
-const resultMessage = document.getElementById('result-message');
-const restartButton = document.getElementById('restart-btn');
-const progressBar = document.getElementById('progress');
+// --- DOM Elements Grouped by Purpose ---
 
+const DOM = {
+  // Screens
+  startScreen: document.getElementById('start-screen'),
+  quizScreen: document.getElementById('quiz-screen'),
+  resultScreen: document.getElementById('result-screen'),
+  // Buttons
+  startButton: document.getElementById('start-btn'),
+  restartButton: document.getElementById('restart-btn'),
+  // Quiz Content
+  questionText: document.getElementById('question-text'),
+  answersContainer: document.getElementById('answers-container'),
+  progressBar: document.getElementById('progress'),
+  // Score and Progress Displays
+  currentQuestionSpan: document.getElementById('current-question'),
+  totalQuestionsSpan: document.getElementById('total-questions'),
+  scoreSpan: document.getElementById('score'),
+  finalScoreSpan: document.getElementById('final-score'),
+  maxScoreSpan: document.getElementById('max-score'),
+  resultMessage: document.getElementById('result-message'),
+};
+
+// --- Quiz Data ---
 const quizQuestions = [
   {
     question: 'What is the capital of France?',
     answers: [
-      { text: 'London', correct: false },
-      { text: 'Berlin', correct: false },
-      { text: 'Paris', correct: true },
-      { text: 'Madrid', correct: false },
+      { text: 'London', isCorrect: false },
+      { text: 'Berlin', isCorrect: false },
+      { text: 'Paris', isCorrect: true },
+      { text: 'Madrid', isCorrect: false },
     ],
   },
   {
     question: 'Which planet is known as the Red Planet?',
     answers: [
-      { text: 'Venus', correct: false },
-      { text: 'Mars', correct: true },
-      { text: 'Jupiter', correct: false },
-      { text: 'Saturn', correct: false },
+      { text: 'Venus', isCorrect: false },
+      { text: 'Mars', isCorrect: true },
+      { text: 'Jupiter', isCorrect: false },
+      { text: 'Saturn', isCorrect: false },
     ],
   },
   {
     question: 'What is the largest ocean on Earth?',
     answers: [
-      { text: 'Atlantic Ocean', correct: false },
-      { text: 'Indian Ocean', correct: false },
-      { text: 'Arctic Ocean', correct: false },
-      { text: 'Pacific Ocean', correct: true },
+      { text: 'Atlantic Ocean', isCorrect: false },
+      { text: 'Indian Ocean', isCorrect: false },
+      { text: 'Arctic Ocean', isCorrect: false },
+      { text: 'Pacific Ocean', isCorrect: true },
     ],
   },
   {
     question: 'Which of these is NOT a programming language?',
     answers: [
-      { text: 'Java', correct: false },
-      { text: 'Python', correct: false },
-      { text: 'Banana', correct: true },
-      { text: 'JavaScript', correct: false },
+      { text: 'Java', isCorrect: false },
+      { text: 'Python', isCorrect: false },
+      { text: 'Banana', isCorrect: true },
+      { text: 'JavaScript', isCorrect: false },
     ],
   },
   {
     question: 'What is the chemical symbol for gold?',
     answers: [
-      { text: 'Go', correct: false },
-      { text: 'Gd', correct: false },
-      { text: 'Au', correct: true },
-      { text: 'Ag', correct: false },
+      { text: 'Go', isCorrect: false },
+      { text: 'Gd', isCorrect: false },
+      { text: 'Au', isCorrect: true },
+      { text: 'Ag', isCorrect: false },
     ],
   },
 ];
 
-// QUIZ STATE VARS
+// --- Quiz State Variables ---
 let currentQuestionIndex = 0;
 let score = 0;
-let answersDisabled = false;
+let isAnswerLocked = false; // 用於防止使用者快速點擊多個答案
 
-totalQuestionsSpan.textContent = quizQuestions.length;
-maxScoreSpan.textContent = quizQuestions.length;
+// Initialize total question count display
+DOM.totalQuestionsSpan.textContent = quizQuestions.length;
+DOM.maxScoreSpan.textContent = quizQuestions.length;
 
-// event listener
-startButton.addEventListener('click', starQuiz);
-restartButton.addEventListener('click', restartQuiz);
+// --- Event Listeners (使用 Event Delegation) ---
+DOM.startButton.addEventListener('click', startQuiz);
+DOM.restartButton.addEventListener('click', restartQuiz);
 
-function starQuiz() {
-  // reset vars
+// ⚡️ 核心改動：僅在父容器上設置單一監聽器
+DOM.answersContainer.addEventListener('click', handleAnswerClick);
+
+// --- Core Functions ---
+
+/**
+ * 啟動測驗：重置狀態並顯示第一個問題。
+ */
+function startQuiz() {
+  // Reset state
   currentQuestionIndex = 0;
   score = 0;
-  scoreSpan.textContent = score;
+  DOM.scoreSpan.textContent = score;
 
-  startScreen.classList.remove('active');
-  quizScreen.classList.add('active');
+  // Change screen
+  DOM.startScreen.classList.remove('active');
+  DOM.quizScreen.classList.add('active');
 
   showQuestion();
 }
 
+/**
+ * 顯示當前問題及其答案。
+ */
 function showQuestion() {
-  // reset state
-  answersDisabled = false;
-
+  isAnswerLocked = false;
+  const totalQuestions = quizQuestions.length;
   const currentQuestion = quizQuestions[currentQuestionIndex];
 
-  currentQuestionSpan.textContent = currentQuestionIndex + 1;
+  // Update progress bar and question counter
+  DOM.currentQuestionSpan.textContent = currentQuestionIndex + 1;
+  const progressPercent = (currentQuestionIndex / totalQuestions) * 100;
+  DOM.progressBar.style.width = progressPercent + '%';
 
-  const progressPercent = (currentQuestionIndex / quizQuestions.length) * 100;
-  progressBar.style.width = progressPercent + '%';
+  // Display question text
+  DOM.questionText.textContent = currentQuestion.question;
+  DOM.answersContainer.innerHTML = ''; // Clear previous answers
 
-  questionText.textContent = currentQuestion.question;
-
-  answersContainer.innerHTML = '';
-
+  // Create answer buttons
   currentQuestion.answers.forEach((answer) => {
     const button = document.createElement('button');
     button.textContent = answer.text;
     button.classList.add('answers-btn');
+    button.dataset.isCorrect = answer.isCorrect;
 
-    button.dataset.correct = answer.correct;
+    // 🌟 注意：這裡不再需要為每個按鈕單獨附加監聽器！
 
-    button.addEventListener('click', selectAnswer);
-
-    answersContainer.appendChild(button);
+    DOM.answersContainer.appendChild(button);
   });
 }
 
-function selectAnswer(e) {
-  // optimization check
-  if (answersDisabled) return;
+/**
+ * 處理答案選擇的邏輯，使用 Event Delegation。
+ * @param {Event} event - 點擊事件對象 (從 answersContainer 傳播過來)
+ */
+function handleAnswerClick(event) {
+  const selectedButton = event.target;
+  
+  // ⚡️ Delegation 邏輯：確保點擊的目標是我們想要的答案按鈕
+  if (!selectedButton.classList.contains('answers-btn')) {
+    return;
+  }
+  
+  // Prevent multiple clicks
+  if (isAnswerLocked) return;
+  isAnswerLocked = true;
 
-  answersDisabled = true;
+  const isCorrect = selectedButton.dataset.isCorrect === 'true';
 
-  const selectedButton = e.target;
-  const isCorrect = selectedButton.dataset.correct === 'true';
-
-  Array.from(answersContainer.children).forEach((button) => {
-    if (button.dataset.correct === 'true') {
+  // Highlight all buttons
+  Array.from(DOM.answersContainer.children).forEach((button) => {
+    // Highlight correct answer
+    if (button.dataset.isCorrect === 'true') {
       button.classList.add('correct');
-    } else if (button === selectedButton) {
+    }
+    // Highlight selected incorrect answer
+    if (button === selectedButton && !isCorrect) {
       button.classList.add('incorrect');
     }
   });
 
+  // Update score
   if (isCorrect) {
     score++;
-    scoreSpan.textContent = score;
+    DOM.scoreSpan.textContent = score;
   }
 
+  // Move to next question after a delay
   setTimeout(() => {
     currentQuestionIndex++;
 
@@ -144,32 +179,43 @@ function selectAnswer(e) {
     } else {
       showResult();
     }
-  }, 1000)
+  }, 1000);
 }
 
+/**
+ * 顯示測驗結果畫面。
+ */
 function showResult() {
-  quizScreen.classList.remove('active');
-  resultScreen.classList.add('active');
+  // Change screen
+  DOM.quizScreen.classList.remove('active');
+  DOM.resultScreen.classList.add('active');
 
-  finalScoreSpan.textContent = score;
+  DOM.finalScoreSpan.textContent = score;
 
-  const percentage = (score / quizQuestions.length) * 100;
+  const totalQuestions = quizQuestions.length;
+  const percentage = (score / totalQuestions) * 100;
 
+  // Set result message based on score
+  let message;
   if (percentage === 100) {
-    resultMessage.textContent = "Perfect! You're a genius!";
+    message = "太棒了！你是個天才！";
   } else if (percentage >= 80) {
-    resultMessage.textContent = "Great job! You know your stuff!";
+    message = "做得很好！你很了解你的知識！";
   } else if (percentage >= 60) {
-    resultMessage.textContent = "Good effort! Keep learning!";
+    message = "不錯的努力！繼續學習！";
   } else if (percentage >= 40) {
-    resultMessage.textContent = "Not bad! Try again to improve!";
+    message = "還不錯！再試一次改進！";
   } else {
-    resultMessage.textContent = "Keep studying! You'll get better!";
+    message = "繼續用功！你會變得更好！";
   }
+
+  DOM.resultMessage.textContent = message;
 }
 
+/**
+ * 重新開始測驗。
+ */
 function restartQuiz() {
-  resultScreen.classList.remove('active');
-
-  starQuiz();
+  DOM.resultScreen.classList.remove('active');
+  startQuiz();
 }
